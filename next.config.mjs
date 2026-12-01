@@ -6,6 +6,10 @@ const nextConfig = {
     outputFileTracingIncludes: {
       "/api/boletas/[purchaseId]/pdf": ["./node_modules/pdfkit/js/standard-fonts/**"],
       "/api/boletas/webhook": ["./node_modules/pdfkit/js/standard-fonts/**"],
+      // Todas las rutas que arman el PDF de la boleta para enviarla por correo.
+      "/api/betsson/checkout": ["./node_modules/pdfkit/js/standard-fonts/**"],
+      "/api/admin/betsson/[id]": ["./node_modules/pdfkit/js/standard-fonts/**"],
+      "/api/cortesias/checkout": ["./node_modules/pdfkit/js/standard-fonts/**"],
     },
   },
 };

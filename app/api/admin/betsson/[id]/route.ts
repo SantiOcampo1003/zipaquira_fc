@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   if (parsed.data.action === "resend") {
     // A la cuenta de Google que hizo la solicitud y, si es distinto, al correo de Betsson del pantallazo.
     const recipients = Array.from(
-      new Set([sub.purchaser_email, sub.betsson_email].filter((e): e is string => typeof e === "string" && e.includes("@")).map((e) => e.toLowerCase()))
+      new Set([sub.purchaser_email, sub.betsson_email].filter((e): e is string => typeof e === "string" && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(e)).map((e) => e.toLowerCase()))
     );
     const result = await resendBetssonTickets(params.id, recipients);
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 500 });

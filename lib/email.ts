@@ -12,7 +12,7 @@ function getResend(): Resend {
 }
 
 export async function sendTicketEmail(params: {
-  to: string;
+  to: string | string[];
   subject: string;
   html: string;
   pdfBuffer: Buffer;

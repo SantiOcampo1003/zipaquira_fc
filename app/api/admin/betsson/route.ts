@@ -46,6 +46,10 @@ export async function GET(req: Request) {
         ai: row.ai_result as Record<string, unknown> | null,
         match: row.matches ? `vs ${(row.matches as { opponent: string }).opponent}` : "",
         imageUrl,
+        emailSentAt: (row.email_sent_at as string | null) ?? null,
+        emailSentTo: (row.email_sent_to as string | null) ?? null,
+        emailError: (row.email_error as string | null) ?? null,
+        emailAttempts: Number(row.email_attempts ?? 0),
       };
     })
   );

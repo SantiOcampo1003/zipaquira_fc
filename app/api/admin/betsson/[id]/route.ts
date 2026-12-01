@@ -3,10 +3,10 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
 import { getSupabaseAdmin } from "@/lib/supabase-server";
 import { BETSSON_BUCKET } from "@/lib/betsson";
-import { issueBetssonTickets, notifyBetssonRejected, releaseBetssonHold } from "@/lib/betsson-server";
+import { issueBetssonTickets, notifyBetssonRejected, releaseBetssonHold, resendBetssonTickets } from "@/lib/betsson-server";
 
 const bodySchema = z.object({
-  action: z.enum(["approve", "reject"]),
+  action: z.enum(["approve", "reject", "resend"]),
   reason: z.string().trim().max(300).optional(),
 });
 
@@ -21,6 +21,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const supabase = getSupabaseAdmin();
   const { data: sub } = await supabase.from("betsson_submissions").select("*").eq("id", params.id).maybeSingle();
   if (!sub) return NextResponse.json({ error: "Solicitud no encontrada." }, { status: 404 });
+
+  if (parsed.data.action === "resend") {
+    // A la cuenta de Google que hizo la solicitud y, si es distinto, al correo de Betsson del pantallazo.
+    const recipients = Array.from(
+      new Set([sub.purchaser_email, sub.betsson_email].filter((e): e is string => typeof e === "string" && e.includes("@")).map((e) => e.toLowerCase()))
+    );
+    const result = await resendBetssonTickets(params.id, recipients);
+    if (!result.ok) return NextResponse.json({ error: result.error }, { status: 500 });
+    return NextResponse.json({ ok: true, sentTo: recipients });
+  }
+
   if (sub.status !== "pending") {
     return NextResponse.json({ error: `La solicitud ya está ${sub.status === "approved" ? "aprobada" : "rechazada"}.` }, { status: 409 });
   }

@@ -97,7 +97,7 @@ export async function getTicketsPdfBuffer(purchaseId: string): Promise<Buffer> {
 }
 
 /** Genera el PDF de todas las sillas de una compra pagada y lo envía por correo. */
-export async function sendTicketEmailForPurchase(purchaseId: string): Promise<void> {
+export async function sendTicketEmailForPurchase(purchaseId: string, opts: { to?: string | string[] } = {}): Promise<void> {
   const { tickets, purchaserEmail, opponent } = await loadTicketsForPurchase(purchaseId);
   const pdfBuffer = await renderTicketsPdfBuffer(tickets);
 
@@ -116,7 +116,7 @@ export async function sendTicketEmailForPurchase(purchaseId: string): Promise<vo
   `;
 
   await sendTicketEmail({
-    to: purchaserEmail,
+    to: opts.to ?? purchaserEmail,
     subject: `Tu boleta — Zipaquirá F.C. vs ${opponent}`,
     html,
     pdfBuffer,

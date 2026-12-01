@@ -319,11 +319,51 @@ export async function issueBetssonTickets(
   let emailSent = true;
   try {
     await sendTicketEmailForPurchase(purchaseId);
+    await recordEmailResult(sub.id, null, sub.purchaser_email);
   } catch (err) {
     console.error("[betsson] email:", err);
     emailSent = false;
+    await recordEmailResult(sub.id, err, sub.purchaser_email);
   }
   return { ok: true, purchaseId, emailSent, reassigned };
+}
+
+/**
+ * Deja constancia del último intento de envío de la boleta (migración 018). Nunca lanza:
+ * si las columnas aún no existen, simplemente no guarda nada.
+ */
+async function recordEmailResult(submissionId: string, err: unknown, sentTo: string): Promise<void> {
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data } = await supabase.from("betsson_submissions").select("email_attempts").eq("id", submissionId).maybeSingle();
+    const attempts = Number((data as { email_attempts?: number } | null)?.email_attempts ?? 0) + 1;
+    await supabase
+      .from("betsson_submissions")
+      .update(
+        err
+          ? { email_error: (err instanceof Error ? err.message : String(err)).slice(0, 300), email_attempts: attempts, email_last_attempt_at: new Date().toISOString() }
+          : { email_sent_at: new Date().toISOString(), email_sent_to: sentTo, email_error: null, email_attempts: attempts, email_last_attempt_at: new Date().toISOString() }
+      )
+      .eq("id", submissionId);
+  } catch (e) {
+    console.error("[betsson] no se pudo registrar el envío:", e);
+  }
+}
+
+/** Reenvía la boleta de una solicitud ya aprobada a uno o varios correos y deja constancia. */
+export async function resendBetssonTickets(submissionId: string, to: string[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = getSupabaseAdmin();
+  const { data } = await supabase.from("betsson_submissions").select("id, status, purchase_id").eq("id", submissionId).maybeSingle();
+  if (!data || data.status !== "approved" || !data.purchase_id) return { ok: false, error: "La solicitud no está aprobada." };
+  try {
+    await sendTicketEmailForPurchase(data.purchase_id as string, { to });
+    await recordEmailResult(submissionId, null, to.join(", "));
+    return { ok: true };
+  } catch (err) {
+    console.error("[betsson] reenvío:", err);
+    await recordEmailResult(submissionId, err, to.join(", "));
+    return { ok: false, error: err instanceof Error ? err.message : "No se pudo enviar el correo." };
+  }
 }
 
 /** Libera las sillas guardadas de una solicitud (al rechazarla). */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Loader2, ShieldAlert, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, Mail, ShieldAlert, XCircle } from "lucide-react";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useFanAuth } from "@/components/auth/FanAuthProvider";
 import { BetssonLogo } from "@/components/stadium/BetssonLogo";
@@ -24,6 +24,10 @@ type Item = {
   ai: { confidence?: number; notes?: string; looksEdited?: boolean } | null;
   match: string;
   imageUrl: string | null;
+  emailSentAt: string | null;
+  emailSentTo: string | null;
+  emailError: string | null;
+  emailAttempts: number;
 };
 
 type Filter = "pending" | "approved" | "rejected";
@@ -61,7 +65,7 @@ export function BetssonReview() {
     if (user) load();
   }, [user, load]);
 
-  async function act(item: Item, action: "approve" | "reject") {
+  async function act(item: Item, action: "approve" | "reject" | "resend") {
     let reason: string | undefined;
     if (action === "reject") {
       const typed = window.prompt("Motivo del rechazo (le llega por correo a la persona):", "No pudimos validar tu pantallazo de Betsson.");
@@ -78,6 +82,11 @@ export function BetssonReview() {
       const data = await res.json();
       if (!res.ok) {
         setMessage(data.error ?? "No se pudo completar la acción.");
+        return;
+      }
+      if (action === "resend") {
+        setMessage(`Boleta reenviada a: ${(data.sentTo as string[]).join(", ")}.`);
+        await load();
         return;
       }
       setMessage(
@@ -184,6 +193,23 @@ export function BetssonReview() {
                   <p className="text-xs text-muted-foreground">
                     Agente: confianza {Math.round((item.ai.confidence ?? 0) * 100)}%{item.ai.looksEdited ? " · parece editado" : ""} — {item.ai.notes}
                   </p>
+                ) : null}
+                {item.status === "approved" ? (
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                    {item.emailSentAt ? (
+                      <span className="text-emerald-300">
+                        ✔ Correo enviado a {item.emailSentTo} · {new Date(item.emailSentAt).toLocaleString("es-CO")}
+                      </span>
+                    ) : item.emailError ? (
+                      <span className="text-rose-300">✘ El correo falló: {item.emailError}</span>
+                    ) : (
+                      <span className="text-muted-foreground">Sin registro de envío</span>
+                    )}
+                    <Button type="button" size="sm" variant="outline" disabled={busyId === item.id} onClick={() => act(item, "resend")}>
+                      {busyId === item.id ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Mail className="mr-2 size-4" />}
+                      Reenviar boleta
+                    </Button>
+                  </div>
                 ) : null}
                 {item.status === "pending" ? (
                   <div className="flex gap-2 pt-1">

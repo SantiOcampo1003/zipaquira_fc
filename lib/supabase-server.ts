@@ -16,6 +16,9 @@ export function getSupabaseAdmin(): SupabaseClient {
   if (!admin) {
     admin = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
+      // Next.js guarda en caché los fetch del servidor; sin esto, las consultas pueden devolver
+      // datos viejos (listas de admin desactualizadas, enlaces firmados vencidos, etc.).
+      global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
     });
   }
 

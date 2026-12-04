@@ -1,7 +1,8 @@
 /** Patrocinio Betsson: constantes compartidas entre cliente y servidor. */
 
 /** Link de registro propio del club en Betsson. */
-export const BETSSON_REGISTER_URL = "https://record.betsson.co/_Dfvqe55YotUDI4jr8mU_9mNd7ZgqdRLk/1/";
+export const BETSSON_REGISTER_URL =
+  "https://offers.betsson.co/co/higuita-out?utm_source=ZIPA&utm_medium=CPC&utm_campaign=ZIPA&utm_id=ZIPA";
 
 /**
  * Partidos (ticket_label, sin importar mayúsculas) donde la entrada se gestiona con el
